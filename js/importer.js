@@ -95,11 +95,15 @@ export function analisar(arrayBuffer) {
   }
   for (const r of lerAba(wb, "Leads_Canal", out.avisos) || []) {
     if (!semanaOk(r["id_semana"]) || !t(r["Canal"])) continue;
+    const k = `${r["id_semana"]}|${t(r["Canal"])}`, ja = out.leads.find(l => `${l.id_semana}|${l.canal}` === k);
+    if (ja) { ja.quantidade += n(r["Quantidade"]); if (!out.avisos.some(a => a.startsWith("Leads_Canal: linhas repetidas"))) out.avisos.push(`Leads_Canal: linhas repetidas da mesma semana e canal foram somadas (ex.: ${r["id_semana"]} / ${t(r["Canal"])}).`); continue; }
     out.leads.push({ id_semana: r["id_semana"], canal: t(r["Canal"]), quantidade: n(r["Quantidade"]), observacoes: t(r["Observações"]) });
   }
+  { const anos = [...new Set(out.leads.map(l => l.id_semana.slice(0, 4)))].filter(a => Number(a) > new Date().getFullYear()); if (anos.length) out.avisos.push(`Leads_Canal: há semanas de ${anos.join(", ")} (ano futuro) — confira o id_semana.`); }
   for (const r of lerAba(wb, "Reuniao_Semanal") || []) {
     if (!semanaOk(r["id_semana"])) continue;
     const pj = t(r["Algo prejudicando a experiência?"]);
+    if (out.reunioes.some(x => x.id_semana === r["id_semana"])) { out.avisos.push(`Reuniao_Semanal: semana ${r["id_semana"]} repetida — mantida a primeira linha.`); continue; }
     out.reunioes.push({ id_semana: r["id_semana"], resultado_geral: ["Melhor", "Igual", "Pior"].includes(t(r["Resultado geral (registrado)"])) ? t(r["Resultado geral (registrado)"]) : null,
       pontos_positivos: t(r["Pontos positivos"]), pontos_melhorar: t(r["Pontos a melhorar"]), pacientes_criticos: t(r["Pacientes críticos / risco de desistência"]), pontos_pertinentes: t(r["Pontos pertinentes"]),
       problemas_atendimento: t(r["Problemas no atendimento"]), prejudica_experiencia: pj == null ? null : /^s/i.test(pj), prejudica_descricao: t(r["Descrição do que prejudica"]),
